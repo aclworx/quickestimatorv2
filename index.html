@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuildQuote | Contractor Jobsite Material Estimator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono for tabular numbers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbar for tables and dropdowns */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Hide native number input spinners for cleaner stepper buttons */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-slate-900">
+
+    <!-- Top Navigation / Contractor Branding Header -->
+    <header class="bg-slate-900 text-white border-b-4 border-amber-500 shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Hardhat / Blueprint SVG Icon -->
+                <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2 18h20M4 18v-3a8 8 0 0116 0v3M12 7V4m-4 4.5L6.5 6M16 8.5L17.5 6" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Build<span class="text-amber-400">Quote</span></h1>
+                        <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-amber-400 border border-slate-700 px-2 py-0.5 rounded-md">Field Estimator</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Jobsite Material Take-Off &amp; Quote Builder</p>
+                </div>
+            </div>
+
+            <!-- CSV Catalog Controls in Header -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div id="catalogStatusBadge" class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-lg text-xs text-slate-200">
+                    <span id="catalogStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:gap-1.5">
+                        <span id="catalogSourceLabel" class="font-bold text-amber-300">Loading Master...</span>
+                        <span id="catalogCountText" class="text-slate-400"></span>
+                    </div>
+                </div>
+
+                <button type="button" id="reloadMasterBtn" onclick="loadMasterHostCSV(false)" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-lg shadow transition cursor-pointer" title="Fetch the latest materials.csv from your web host">
+                    <svg id="reloadMasterIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Reload Master CSV</span>
+                </button>
+
+                <button type="button" onclick="downloadSampleCSV()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-600 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg transition cursor-pointer" title="Download ready-to-edit materials.csv template to upload to your web host">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span class="hidden sm:inline">Download materials.csv</span>
+                    <span class="sm:hidden">Template</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Non-intrusive Host Master Fallback / Setup Notice Banner -->
+        <div id="hostFallbackNotice" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="bg-amber-500/20 text-amber-800 p-2 rounded-xl shrink-0 mt-0.5">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div class="text-xs sm:text-sm text-amber-950">
+                    <p class="font-bold">Using Built-In Fallback Sample Data (<code class="font-mono bg-amber-100 px-1.5 py-0.5 rounded text-amber-900">./materials.csv</code> not detected)</p>
+                    <p id="hostFallbackReason" class="text-amber-800 mt-0.5">
+                        To run from your master price list, download the <code class="font-mono font-semibold">materials.csv</code> template, update your items/prices, and upload it to the same folder as <code class="font-mono font-semibold">index.html</code> on your web host.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button type="button" onclick="downloadSampleCSV()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl shadow-sm transition cursor-pointer">
+                    Download materials.csv
+                </button>
+                <button type="button" onclick="document.getElementById('hostFallbackNotice').classList.add('hidden')" class="text-amber-700 hover:text-amber-950 p-1.5 rounded-lg cursor-pointer" title="Dismiss notice">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Section 1: Jobsite & Project Metadata Card -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-6 bg-amber-500 rounded-full"></span>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">Project &amp; Jobsite Details</h2>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-slate-500">
+                    <span id="autoSaveIndicator" class="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Auto-saved locally
+                    </span>
+                    <button type="button" onclick="resetAllData()" class="text-slate-400 hover:text-red-600 underline font-medium transition cursor-pointer">
+                        Reset Defaults
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                <!-- Project / Jobsite Name -->
+                <div class="lg:col-span-2">
+                    <label for="projectName" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Project / Jobsite Name</label>
+                    <input type="text" id="projectName" placeholder="e.g., North Main Water Main & Piping" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition" oninput="saveState()">
+                </div>
+
+                <!-- Client / Customer Name -->
+                <div>
+                    <label for="clientName" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Customer / Client</label>
+                    <input type="text" id="clientName" placeholder="e.g., Miller Residence" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition" oninput="saveState()">
+                </div>
+
+                <!-- Contractor / Estimator Name -->
+                <div>
+                    <label for="contractorName" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Prepared By</label>
+                    <input type="text" id="contractorName" placeholder="e.g., ACL Worx Contracting" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition" oninput="saveState()">
+                </div>
+
+                <!-- Estimate Date -->
+                <div>
+                    <label for="estimateDate" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Estimate Date</label>
+                    <input type="date" id="estimateDate" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition" onchange="saveState()">
+                </div>
+
+                <!-- Markup & Tax Rates -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="markupPercent" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1" title="Optional Contractor Markup or Waste Contingency %">Markup %</label>
+                        <input type="number" id="markupPercent" min="0" max="500" step="0.5" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-2.5 text-sm font-mono font-semibold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-amber-500 transition" oninput="recalculateAndRender()">
+                    </div>
+                    <div>
+                        <label for="taxPercent" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1" title="Optional Sales Tax %">Tax %</label>
+                        <input type="number" id="taxPercent" min="0" max="50" step="0.25" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-2.5 py-2.5 text-sm font-mono font-semibold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-amber-500 transition" oninput="recalculateAndRender()">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid: Left = Material Selector Form, Right = Material Build List & Totals -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN (5 cols on lg): Material Selection Form -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Material Selection Card -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 relative transition-all">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-6 bg-slate-900 rounded-full"></span>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-800">Select Material from Catalog</h2>
+                        </div>
+                        <button type="button" onclick="toggleCustomItemModal(true)" class="text-xs font-bold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                            + Custom Item
+                        </button>
+                    </div>
+
+                    <form id="materialSelectForm" onsubmit="handleAddSelectedMaterial(event)" class="space-y-4">
+                        <!-- Step 1: Filter by Material Type & Search -->
+                        <div class="grid grid-cols-1 gap-3">
+                            <div>
+                                <label for="filterMaterialType" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">1. Material Type</label>
+                                <select id="filterMaterialType" onchange="filterCatalogDropdown()" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                                    <option value="ALL">All Material Types</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="searchMaterialInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Keyword Filter</label>
+                                <div class="relative">
+                                    <input type="text" id="searchMaterialInput" placeholder="Search size, spec, desc..." oninput="filterCatalogDropdown()" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Select Specific Material Item -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="materialSelector" class="block text-xs font-bold uppercase tracking-wider text-slate-600">2. Choose Material Item</label>
+                                <span id="filteredMatchCount" class="text-[11px] font-semibold text-slate-500">0 items</span>
+                            </div>
+                            <select id="materialSelector" onchange="updateSelectedItemPreview()" class="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition shadow-sm">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+
+                        <!-- Selected Material Specification Preview Box -->
+                        <div id="selectedItemDetails" class="bg-slate-900 text-white rounded-xl p-4 border border-slate-800 shadow-inner space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span id="detailType" class="inline-block text-[10px] font-extrabold uppercase tracking-widest bg-amber-500 text-slate-950 px-2 py-0.5 rounded">MATERIAL</span>
+                                    <h3 id="detailDesc" class="text-base font-bold text-white mt-1 leading-snug">Loading Material...</h3>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div id="detailCost" class="text-lg font-mono font-bold text-amber-400">$0.00</div>
+                                    <div id="detailUom" class="text-[11px] text-slate-400 uppercase font-semibold">per Unit</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 gap-3 pt-2 border-t border-slate-800 text-xs">
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase">Size / Dimensions</span>
+                                    <span id="detailSize" class="font-semibold text-slate-200">—</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase">Miscellaneous / Notes</span>
+                                    <span id="detailMisc" class="font-medium text-slate-300">—</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Quantity & Optional Line Note -->
+                        <div class="grid grid-cols-1 gap-3 pt-1">
+                            <div class="sm:col-span-5">
+                                <label for="itemQuantity" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">3. Quantity</label>
+                                <div class="flex items-center rounded-xl border border-slate-300 bg-slate-50 overflow-hidden focus-within:ring-2 focus-within:ring-amber-500 focus-within:border-amber-500">
+                                    <button type="button" onclick="adjustFormQuantity(-1)" class="px-3 py-2.5 bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 font-bold text-base transition cursor-pointer" aria-label="Decrease quantity">−</button>
+                                    <input type="number" id="itemQuantity" value="1" min="0.01" step="any" required class="w-full bg-transparent text-center font-mono font-bold text-base text-slate-900 focus:outline-none py-2" oninput="updateFormLinePreview()">
+                                    <button type="button" onclick="adjustFormQuantity(1)" class="px-3 py-2.5 bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 font-bold text-base transition cursor-pointer" aria-label="Increase quantity">+</button>
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-7">
+                                <label for="itemLineNote" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Jobsite Note (Optional)</label>
+                                <input type="text" id="itemLineNote" placeholder="e.g., Main trench run, +10% waste" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 transition">
+                            </div>
+                        </div>
+
+                        <!-- Add Button with Live Line Subtotal -->
+                        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-extrabold text-sm sm:text-base py-3.5 px-5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>Add to Material List</span>
+                            <span id="formLineTotalBadge" class="ml-1 bg-slate-950/15 px-2.5 py-0.5 rounded-lg font-mono text-sm">($0.00)</span>
+                        </button>
+                    </form>
+
+                    <!-- CSV Format Helper Footer -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span id="catalogFooterSourceInfo">Source: <strong id="activeCsvFilename" class="font-semibold text-slate-700">./materials.csv</strong></span>
+                        <button type="button" id="revertToMasterBtn" onclick="loadMasterHostCSV(false)" class="hidden text-emerald-700 hover:text-emerald-800 font-bold underline cursor-pointer">
+                            Switch back to Host Master (materials.csv)
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN (7 cols on lg): Material Build List, Totals & Export Actions -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Material Build List Card -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 sm:p-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-6 bg-amber-500 rounded-full"></span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-800">Material Build List</h2>
+                                <p class="text-xs text-slate-500">Adjust quantities inline or remove items before exporting</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span id="lineCountPill" class="bg-slate-200 text-slate-800 text-xs font-bold px-2.5 py-1 rounded-lg">0 Items</span>
+                            <button type="button" id="clearListBtn" onclick="promptClearList()" class="hidden text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                Clear List
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inline Clear Confirmation Banner -->
+                    <div id="clearConfirmBanner" class="hidden bg-red-600 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs sm:text-sm font-bold">Remove all materials from your current estimate list?</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="confirmClearList()" class="bg-white text-red-700 hover:bg-red-50 font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm cursor-pointer">Yes, Clear All</button>
+                            <button type="button" onclick="cancelClearList()" class="bg-red-800 hover:bg-red-900 text-white font-semibold text-xs px-3 py-1.5 rounded-lg cursor-pointer">Cancel</button>
+                        </div>
+                    </div>
+
+                    <!-- Responsive Table / Empty State Container -->
+                    <div id="buildListContainer" class="overflow-x-auto">
+                        <!-- Empty State -->
+                        <div id="emptyListState" class="py-14 px-6 text-center">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                </svg>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-700">Your Material List is Empty</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-1">Select a material from the catalog on the left, enter your required quantity, and click <strong class="text-slate-700">Add to Material List</strong>.</p>
+                        </div>
+
+                        <!-- Populated Build List Table -->
+                        <table id="buildListTable" class="hidden w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                                    <th class="py-3 px-4">Material &amp; Specs</th>
+                                    <th class="py-3 px-3 text-right">Unit Cost</th>
+                                    <th class="py-3 px-3 text-center">Qty</th>
+                                    <th class="py-3 px-4 text-right">Line Total</th>
+                                    <th class="py-3 px-3 text-center w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="buildListTbody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Totals Summary Footer -->
+                    <div class="bg-slate-900 text-white p-4 sm:p-6 border-t border-slate-800">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+                            <!-- Left: Quick Stats -->
+                            <div class="space-y-1.5 text-xs text-slate-400">
+                                <div class="flex justify-between sm:justify-start sm:gap-6">
+                                    <span>Line Items: <strong id="summaryLineCount" class="text-white font-mono">0</strong></span>
+                                    <span>Total Units: <strong id="summaryUnitCount" class="text-white font-mono">0</strong></span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">
+                                    Prices reflect loaded CSV catalog unit costs. Use Markup % or Tax % in Project Details to include contingencies.
+                                </p>
+                            </div>
+
+                            <!-- Right: Financial Breakdown -->
+                            <div class="space-y-2 bg-slate-800/80 rounded-xl p-4 border border-slate-700/80">
+                                <div class="flex justify-between text-xs sm:text-sm text-slate-300">
+                                    <span>Materials Subtotal</span>
+                                    <span id="subtotalDisplay" class="font-mono font-semibold text-white">$0.00</span>
+                                </div>
+                                <div id="markupRow" class="hidden flex justify-between text-xs sm:text-sm text-amber-300">
+                                    <span>Markup (<span id="markupRateLabel">0</span>%)</span>
+                                    <span id="markupDisplay" class="font-mono font-semibold">$0.00</span>
+                                </div>
+                                <div id="taxRow" class="hidden flex justify-between text-xs sm:text-sm text-slate-300">
+                                    <span>Sales Tax (<span id="taxRateLabel">0</span>%)</span>
+                                    <span id="taxDisplay" class="font-mono font-semibold">$0.00</span>
+                                </div>
+                                <div class="pt-2 border-t border-slate-700 flex items-baseline justify-between">
+                                    <span class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-amber-400">Estimated Total</span>
+                                    <span id="grandTotalDisplay" class="text-2xl sm:text-3xl font-mono font-extrabold text-white">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Export & Share Actions Bar -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-6 bg-orange-600 rounded-full"></span>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-800">Send &amp; Export Estimate</h2>
+                                <p class="text-xs text-slate-500">Generate formatted material lists for suppliers, clients, or office records</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openPreviewModal('full')" class="text-xs font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer">
+                            Preview Output
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                        <!-- 1. Generate Email -->
+                        <button type="button" onclick="exportToEmail()" class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-sm py-3.5 px-4 rounded-xl shadow-sm transition cursor-pointer">
+                            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                            <span>Generate Email</span>
+                        </button>
+
+                        <!-- 2. Export to Text Message (SMS) -->
+                        <button type="button" onclick="exportToSMS()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-sm py-3.5 px-4 rounded-xl shadow-sm transition cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                            </svg>
+                            <span>Text Msg (SMS)</span>
+                        </button>
+
+                        <!-- 3. Export Plain Text File (.txt) -->
+                        <button type="button" onclick="exportToTxtFile()" class="flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-extrabold text-sm py-3.5 px-4 rounded-xl shadow-sm transition cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>Export .TXT File</span>
+                        </button>
+
+                        <!-- 4. Copy List to Clipboard -->
+                        <button type="button" onclick="copyEstimateToClipboard('full')" class="flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-300 font-bold text-sm py-3.5 px-4 rounded-xl transition cursor-pointer">
+                            <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            <span>Copy Text</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom One-Off Material Modal -->
+    <div id="customItemModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">Add Custom Non-Catalog Material</h3>
+                <button type="button" onclick="toggleCustomItemModal(false)" class="text-slate-400 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="handleAddCustomItem(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Material Type *</label>
+                        <input type="text" id="customType" required placeholder="e.g., Pipe & Fittings" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Size / Dimensions *</label>
+                        <input type="text" id="customSize" required placeholder="e.g., 4 in x 20 ft" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Description *</label>
+                    <input type="text" id="customDesc" required placeholder="e.g., SDR-35 PVC Sewer Pipe Bell End" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Unit (UOM) *</label>
+                        <input type="text" id="customUom" required value="Each" placeholder="Each, Stick, LF" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Unit Cost ($) *</label>
+                        <input type="number" id="customCost" required min="0" step="0.01" placeholder="34.50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Quantity *</label>
+                        <input type="number" id="customQty" required min="0.01" step="any" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Miscellaneous / Notes</label>
+                    <input type="text" id="customMisc" placeholder="e.g., Gasketed joint, ASTM D3034" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                </div>
+                <div class="flex items-center justify-between pt-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="saveCustomToCatalog" checked class="rounded text-amber-500 focus:ring-amber-500">
+                        Also add to active catalog
+                    </label>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="toggleCustomItemModal(false)" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow cursor-pointer">Add Item</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Export Preview & Direct Action Modal (Email / SMS / Plain Text) -->
+    <div id="exportPreviewModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="previewModalTitle" class="text-base font-bold">Formatted Material Estimate</h3>
+                    <p id="previewModalSubtitle" class="text-xs text-slate-400">Ready to copy, text, or send via email</p>
+                </div>
+                <button type="button" onclick="closePreviewModal()" class="text-slate-400 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Mode Switcher Tabs inside Modal -->
+            <div class="bg-slate-100 px-6 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex gap-1.5">
+                    <button type="button" id="tabFullBtn" onclick="switchPreviewFormat('full')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white">Detailed (Email / .TXT)</button>
+                    <button type="button" id="tabSmsBtn" onclick="switchPreviewFormat('sms')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:bg-slate-200">Compact (SMS Text)</button>
+                </div>
+                <span id="charCountBadge" class="text-[11px] font-mono text-slate-500">0 chars</span>
+            </div>
+
+            <!-- Preview Textarea -->
+            <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+                <textarea id="exportPreviewTextarea" readonly class="w-full h-72 sm:h-80 rounded-xl border border-slate-300 bg-slate-50 p-4 font-mono text-xs sm:text-sm text-slate-800 focus:outline-none resize-none leading-relaxed"></textarea>
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap gap-2">
+                    <a id="modalMailtoLink" href="#" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        <span>Open Mail App</span>
+                    </a>
+                    <a id="modalSmsLink" href="#" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                        <span>Open Messages App</span>
+                    </a>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyModalTextarea()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+                        Copy Text
+                    </button>
+                    <button type="button" onclick="closePreviewModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-intrusive Toast Notification -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * BuildQuote - Contractor Jobsite Material Estimator
+         * Complete client-side CSV parser, host master loader, catalog filter, build list calculator, and exporter.
+         */
+
+        // Default fallback sample CSV data covering Pipe & Fittings, Lumber, Concrete, Fasteners, Electrical, Plumbing
+        // Columns: material type, description, size, unit of measure, cost, miscellaneous
+        const DEFAULT_CSV_DATA = `material type,description,size,unit of measure,cost,miscellaneous
+Pipe & Fittings,Schedule 40 PVC Pressure Pipe - Solid Wall,2" x 20',Stick,18.75,"NSF-pw potable water rated, plain end"
+Pipe & Fittings,Schedule 40 PVC Pressure Pipe - Solid Wall,4" x 20',Stick,42.50,"ASTM D1785, bell end"
+Pipe & Fittings,SDR-35 PVC Sewer & Drain Pipe,4" x 14',Stick,24.90,"Gasketed bell joint, green exterior"
+Pipe & Fittings,SDR-35 PVC Sewer & Drain Pipe,6" x 14',Stick,49.80,"Gasketed bell joint, ASTM D3034"
+Pipe & Fittings,Ductile Iron Water Main Pipe Class 52,6" x 18',Stick,312.00,"Cement-mortar lined, push-on joint"
+Pipe & Fittings,HDPE Corrugated Dual-Wall Culvert Pipe,12" x 20',Stick,168.00,"Smooth interior, bell & spigot w/ gasket"
+Pipe & Fittings,Schedule 40 PVC 90-Degree Elbow (SxS),2",Each,2.45,"Socket x Socket pressure fitting"
+Pipe & Fittings,Schedule 40 PVC Tee Fitting (SxSxS),2",Each,3.20,"NSF potable pressure rated"
+Pipe & Fittings,PVC Repair Coupling - No Stop,4",Each,8.90,"Slip x Slip pressure rated"
+Pipe & Fittings,Brass Ball Valve - Full Port Threaded,1",Each,21.50,"600 WOG lead-free forged brass"
+Plumbing,PEX-A Potable Water Tubing - Blue,3/4" x 100',Coil,52.00,"Cold water supply line, freeze resistant"
+Plumbing,Type L Hard Copper Water Tube,3/4" x 10',Stick,38.40,"Blue stripe, commercial & residential water"
+Plumbing,Heavy-Duty PVC Primer & Cement Kit,32 oz Twin Pack,Kit,24.75,"Purple primer + heavy-duty clear PVC cement"`;
+
+        // Application State
+        let catalogItems = [];
+        let filteredCatalog = [];
+        let buildList = [];
+        let activeCsvName = './materials.csv';
+        let catalogSourceMode = 'loading'; // 'host' | 'override' | 'fallback'
+        let lastMasterSyncTime = '';
+        let currentPreviewFormat = 'full';
+
+        const MASTER_CSV_PATH = './materials.csv';
+        const STORAGE_KEY = 'buildquote_estimator_state_v3';
+
+        // Initialize App on Window Load
+        window.onload = async function () {
+            try {
+                restoreBuildListAndMetadata();
+                renderBuildList();
+                await loadMasterHostCSV(true);
+            } catch (err) {
+                console.error('Initialization error:', err);
+                parseAndLoadCSV(DEFAULT_CSV_DATA, 'Built-In Sample Data', 'fallback');
+            }
+        };
+
+        /**
+         * Fetches ./materials.csv from the web host with cache-busting query string.
+         * Falls back gracefully to DEFAULT_CSV_DATA if ./materials.csv is unavailable or empty.
+         */
+        async function loadMasterHostCSV(isInitialLoad = false) {
+            const reloadIcon = document.getElementById('reloadMasterIcon');
+            if (reloadIcon) reloadIcon.classList.add('animate-spin');
+
+            updateCatalogStatusBadge('loading', 'Syncing materials.csv...', '');
+
+            try {
+                const cacheBustUrl = `${MASTER_CSV_PATH}?v=${Date.now()}`;
+                const response = await fetch(cacheBustUrl, { cache: 'no-store' });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} (${response.statusText || 'Not Found'})`);
+                }
+
+                const csvText = await response.text();
+                if (!csvText || !csvText.trim()) {
+                    throw new Error('materials.csv file on host is empty');
+                }
+
+                // Guard against HTML 404 pages returned with 200 status
+                const trimmedStart = csvText.trim().toLowerCase();
+                if (trimmedStart.startsWith('<!doctype html') || trimmedStart.startsWith('<html')) {
+                    throw new Error('Received HTML instead of CSV data');
+                }
+
+                const loadedCount = parseAndLoadCSV(csvText, 'materials.csv', 'host');
+                if (loadedCount === 0) {
+                    throw new Error('No valid material rows found in materials.csv');
+                }
+
+                lastMasterSyncTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                updateCatalogStatusBadge(
+                    'host',
+                    'Host Master (materials.csv)',
+                    `• ${loadedCount} items • Synced ${lastMasterSyncTime}`
+                );
+
+                const fallbackBanner = document.getElementById('hostFallbackNotice');
+                if (fallbackBanner) fallbackBanner.classList.add('hidden');
+
+                if (!isInitialLoad) {
+                    showToast(`Synced ${loadedCount} items from host materials.csv`, 'success');
+                }
+            } catch (error) {
+                console.warn('Host Master CSV fetch fallback:', error.message);
+                const fallbackCount = parseAndLoadCSV(DEFAULT_CSV_DATA, 'Built-In Sample Data', 'fallback');
+
+                updateCatalogStatusBadge(
+                    'fallback',
+                    'Fallback Sample Data',
+                    `• ${fallbackCount} items (materials.csv missing)`
+                );
+
+                const fallbackBanner = document.getElementById('hostFallbackNotice');
+                const fallbackReason = document.getElementById('hostFallbackReason');
+                if (fallbackBanner) {
+                    fallbackBanner.classList.remove('hidden');
+                }
+                if (fallbackReason) {
+                    const isFileProtocol = window.location.protocol === 'file:';
+                    fallbackReason.innerHTML = isFileProtocol
+                        ? `You opened <code class="font-mono font-semibold">index.html</code> directly from disk (<code class="font-mono">file://</code>), which blocks automatic CSV fetch. Serve via VS Code Live Server or upload both <code class="font-mono font-semibold">index.html</code> and <code class="font-mono font-semibold">materials.csv</code> to your web host.`
+                        : `Could not load <code class="font-mono font-semibold">./materials.csv</code> (${escapeHtml(error.message)}). Download the template below, customize your prices, and upload <code class="font-mono font-semibold">materials.csv</code> into the same folder as <code class="font-mono font-semibold">index.html</code>.`;
+                }
+
+                if (!isInitialLoad) {
+                    showToast('Could not reach ./materials.csv on host — using fallback catalog.', 'info');
+                }
+            } finally {
+                if (reloadIcon) reloadIcon.classList.remove('animate-spin');
+            }
+        }
+
+        /**
+         * Updates the top header catalog source pill badge
+         */
+        function updateCatalogStatusBadge(mode, label, countText) {
+            const dot = document.getElementById('catalogStatusDot');
+            const labelEl = document.getElementById('catalogSourceLabel');
+            const countEl = document.getElementById('catalogCountText');
+            const revertBtn = document.getElementById('revertToMasterBtn');
+
+            if (labelEl) labelEl.textContent = label;
+            if (countEl) countEl.textContent = countText;
+
+            if (dot && labelEl) {
+                dot.className = 'w-2 h-2 rounded-full shrink-0';
+                labelEl.className = 'font-bold';
+
+                if (mode === 'host') {
+                    dot.classList.add('bg-emerald-400');
+                    labelEl.classList.add('text-emerald-300');
+                } else if (mode === 'override') {
+                    dot.classList.add('bg-sky-400');
+                    labelEl.classList.add('text-sky-300');
+                } else if (mode === 'fallback') {
+                    dot.classList.add('bg-amber-400');
+                    labelEl.classList.add('text-amber-300');
+                } else {
+                    dot.classList.add('bg-amber-400', 'animate-pulse');
+                    labelEl.classList.add('text-amber-300');
+                }
+            }
+
+            if (revertBtn) {
+                if (mode === 'override') {
+                    revertBtn.classList.remove('hidden');
+                } else {
+                    revertBtn.classList.add('hidden');
+                }
+            }
+        }
+
+        /**
+         * Robust RFC-4180 compliant CSV parser supporting quoted fields, embedded commas, and escaped quotes.
+         */
+        function parseCSVText(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentField = '';
+            let insideQuotes = false;
+
+            const normalizedText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+            for (let i = 0; i < normalizedText.length; i++) {
+                const char = normalizedText[i];
+                const nextChar = normalizedText[i + 1];
+
+                if (char === '"') {
+                    if (insideQuotes && nextChar === '"') {
+                        currentField += '"';
+                        i++;
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === ',' && !insideQuotes) {
+                    currentRow.push(currentField.trim());
+                    currentField = '';
+                } else if (char === '\n' && !insideQuotes) {
+                    currentRow.push(currentField.trim());
+                    if (currentRow.some(cell => cell !== '')) {
+                        rows.push(currentRow);
+                    }
+                    currentRow = [];
+                    currentField = '';
+                } else {
+                    currentField += char;
+                }
+            }
+
+            if (currentField !== '' || currentRow.length > 0) {
+                currentRow.push(currentField.trim());
+                if (currentRow.some(cell => cell !== '')) {
+                    rows.push(currentRow);
+                }
+            }
+
+            return rows;
+        }
+
+        /**
+         * Parses CSV content, maps columns dynamically, populates catalogItems, and updates UI dropdowns.
+         */
+        function parseAndLoadCSV(csvText, sourceLabel = 'materials.csv', mode = 'host') {
+            const rows = parseCSVText(csvText);
+            if (!rows || rows.length < 2) {
+                return 0;
+            }
+
+            // Normalize header names to locate columns reliably regardless of exact capitalization/spacing
+            const headers = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+
+            const findColIndex = (candidates, fallbackIdx) => {
+                for (const cand of candidates) {
+                    const idx = headers.findIndex(h => h === cand || h.includes(cand));
+                    if (idx !== -1) return idx;
+                }
+                return fallbackIdx;
+            };
+
+            const idxType = findColIndex(['materialtype', 'category', 'type', 'group'], 0);
+            const idxDesc = findColIndex(['description', 'desc', 'material', 'item', 'name'], 1);
+            const idxSize = findColIndex(['size', 'dimensions', 'dim', 'spec'], 2);
+            const idxUom = findColIndex(['unitofmeasure', 'uom', 'unit', 'measure'], 3);
+            const idxCost = findColIndex(['cost', 'price', 'unitcost', 'unitprice', 'rate'], 4);
+            const idxMisc = findColIndex(['miscellaneous', 'misc', 'notes', 'note', 'comments'], 5);
+
+            const parsedItems = [];
+
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const rawDesc = (row[idxDesc] || '').trim();
+                const rawType = (row[idxType] || 'General').trim();
+                if (!rawDesc && !rawType) continue;
+
+                const rawCostStr = (row[idxCost] || '0').replace(/[^0-9.-]/g, '');
+                const numericCost = parseFloat(rawCostStr);
+
+                parsedItems.push({
+                    id: `cat_${i}_${Date.now()}`,
+                    type: rawType || 'General',
+                    description: rawDesc || 'Unnamed Material',
+                    size: (row[idxSize] || 'Standard').trim(),
+                    uom: (row[idxUom] || 'Each').trim(),
+                    cost: Number.isFinite(numericCost) ? numericCost : 0,
+                    misc: (row[idxMisc] || '').trim()
+                });
+            }
+
+            if (parsedItems.length === 0) {
+                return 0;
+            }
+
+            catalogItems = parsedItems;
+            activeCsvName = sourceLabel;
+            catalogSourceMode = mode;
+
+            const activeCsvEl = document.getElementById('activeCsvFilename');
+            if (activeCsvEl) {
+                activeCsvEl.textContent = mode === 'host' ? './materials.csv' : sourceLabel;
+            }
+
+            populateMaterialTypeFilter();
+            filterCatalogDropdown();
+
+            return parsedItems.length;
+        }
+
+        /**
+         * Downloads the built-in sample materials.csv template so the user can edit & host it
+         */
+        function downloadSampleCSV() {
+            const blob = new Blob([DEFAULT_CSV_DATA], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'materials.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded materials.csv template', 'success');
+        }
+
+        /**
+         * Populates the Material Type category filter dropdown from loaded catalogItems
+         */
+        function populateMaterialTypeFilter() {
+            const typeSelect = document.getElementById('filterMaterialType');
+            if (!typeSelect) return;
+
+            const previousValue = typeSelect.value;
+            const uniqueTypes = Array.from(new Set(catalogItems.map(item => item.type))).sort((a, b) =>
+                a.localeCompare(b)
+            );
+
+            typeSelect.innerHTML = `<option value="ALL">All Material Types (${catalogItems.length})</option>`;
+            uniqueTypes.forEach(type => {
+                const count = catalogItems.filter(item => item.type === type).length;
+                const opt = document.createElement('option');
+                opt.value = type;
+                opt.textContent = `${type} (${count})`;
+                typeSelect.appendChild(opt);
+            });
+
+            if (uniqueTypes.includes(previousValue)) {
+                typeSelect.value = previousValue;
+            }
+        }
+
+        /**
+         * Filters catalogItems by selected Material Type and keyword search, then updates item dropdown
+         */
+        function filterCatalogDropdown() {
+            const typeFilter = document.getElementById('filterMaterialType')?.value || 'ALL';
+            const keyword = (document.getElementById('searchMaterialInput')?.value || '').trim().toLowerCase();
+
+            filteredCatalog = catalogItems.filter(item => {
+                const matchesType = typeFilter === 'ALL' || item.type === typeFilter;
+                if (!matchesType) return false;
+                if (!keyword) return true;
+
+                const haystack = `${item.type} ${item.description} ${item.size} ${item.uom} ${item.misc}`.toLowerCase();
+                return haystack.includes(keyword);
+            });
+
+            const selector = document.getElementById('materialSelector');
+            const matchCountEl = document.getElementById('filteredMatchCount');
+            if (!selector) return;
+
+            selector.innerHTML = '';
+
+            if (filteredCatalog.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No matching materials found — clear filter or add custom item';
+                selector.appendChild(opt);
+                if (matchCountEl) matchCountEl.textContent = '0 items';
+                updateSelectedItemPreview();
+                return;
+            }
+
+            filteredCatalog.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = `${item.description} — ${item.size} (${formatCurrency(item.cost)} / ${item.uom})`;
+                selector.appendChild(opt);
+            });
+
+            if (matchCountEl) {
+                matchCountEl.textContent = `${filteredCatalog.length} ${filteredCatalog.length === 1 ? 'item' : 'items'}`;
+            }
+
+            updateSelectedItemPreview();
+        }
+
+        /**
+         * Returns the currently highlighted catalog item object
+         */
+        function getSelectedCatalogItem() {
+            const selectedId = document.getElementById('materialSelector')?.value;
+            if (!selectedId) return null;
+            return filteredCatalog.find(item => item.id === selectedId) || catalogItems.find(item => item.id === selectedId) || null;
+        }
+
+        /**
+         * Updates the dark specification preview card for the currently selected material
+         */
+        function updateSelectedItemPreview() {
+            const item = getSelectedCatalogItem();
+            const typeEl = document.getElementById('detailType');
+            const descEl = document.getElementById('detailDesc');
+            const costEl = document.getElementById('detailCost');
+            const uomEl = document.getElementById('detailUom');
+            const sizeEl = document.getElementById('detailSize');
+            const miscEl = document.getElementById('detailMisc');
+
+            if (!item) {
+                if (typeEl) typeEl.textContent = 'NO SELECTION';
+                if (descEl) descEl.textContent = 'No matching material selected';
+                if (costEl) costEl.textContent = '$0.00';
+                if (uomEl) uomEl.textContent = '—';
+                if (sizeEl) sizeEl.textContent = '—';
+                if (miscEl) miscEl.textContent = '—';
+                updateFormLinePreview();
+                return;
+            }
+
+            if (typeEl) typeEl.textContent = item.type;
+            if (descEl) descEl.textContent = item.description;
+            if (costEl) costEl.textContent = formatCurrency(item.cost);
+            if (uomEl) uomEl.textContent = `per ${item.uom}`;
+            if (sizeEl) sizeEl.textContent = item.size || 'Standard';
+            if (miscEl) miscEl.textContent = item.misc || 'No additional notes';
+
+            updateFormLinePreview();
+        }
+
+        /**
+         * Adjusts the quantity input via +/- stepper buttons
+         */
+        function adjustFormQuantity(delta) {
+            const qtyInput = document.getElementById('itemQuantity');
+            if (!qtyInput) return;
+            const current = parseFloat(qtyInput.value) || 0;
+            const next = Math.max(1, Math.round((current + delta) * 100) / 100);
+            qtyInput.value = next;
+            updateFormLinePreview();
+        }
+
+        /**
+         * Updates the live line subtotal badge inside the "Add to Material List" button
+         */
+        function updateFormLinePreview() {
+            const item = getSelectedCatalogItem();
+            const qty = parseFloat(document.getElementById('itemQuantity')?.value) || 0;
+            const badge = document.getElementById('formLineTotalBadge');
+            if (!badge) return;
+
+            const lineTotal = item ? item.cost * Math.max(0, qty) : 0;
+            badge.textContent = `(${formatCurrency(lineTotal)})`;
+        }
+
+        /**
+         * Adds the selected catalog material and quantity to the active buildList
+         */
+        function handleAddSelectedMaterial(event) {
+            event.preventDefault();
+            const item = getSelectedCatalogItem();
+            if (!item) {
+                showToast('Please select a valid material item first.', 'error');
+                return;
+            }
+
+            const qtyInput = document.getElementById('itemQuantity');
+            const noteInput = document.getElementById('itemLineNote');
+            const qty = parseFloat(qtyInput.value);
+
+            if (!Number.isFinite(qty) || qty <= 0) {
+                showToast('Quantity must be greater than zero.', 'error');
+                qtyInput.focus();
+                return;
+            }
+
+            const note = (noteInput.value || '').trim();
+
+            // Merge quantities if identical catalog item + identical note already exists
+            const existingIndex = buildList.findIndex(
+                line =>
+                    line.description === item.description &&
+                    line.size === item.size &&
+                    line.uom === item.uom &&
+                    line.cost === item.cost &&
+                    (line.note || '') === note
+            );
+
+            if (existingIndex !== -1) {
+                buildList[existingIndex].qty = Math.round((buildList[existingIndex].qty + qty) * 1000) / 1000;
+            } else {
+                buildList.push({
+                    lineId: `line_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    type: item.type,
+                    description: item.description,
+                    size: item.size,
+                    uom: item.uom,
+                    cost: item.cost,
+                    misc: item.misc,
+                    qty: qty,
+                    note: note
+                });
+            }
+
+            qtyInput.value = '1';
+            noteInput.value = '';
+            updateFormLinePreview();
+            recalculateAndRender();
+            showToast(`Added ${qty} ${item.uom} — ${item.description}`, 'success');
+        }
+
+        /**
+         * Toggles the Custom Non-Catalog Material Modal
+         */
+        function toggleCustomItemModal(show) {
+            const modal = document.getElementById('customItemModal');
+            if (!modal) return;
+            if (show) {
+                modal.classList.remove('hidden');
+                document.getElementById('customType')?.focus();
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Adds a custom one-off item to the estimate list (and optionally to the active catalog)
+         */
+        function handleAddCustomItem(event) {
+            event.preventDefault();
+            const type = document.getElementById('customType').value.trim() || 'Custom';
+            const size = document.getElementById('customSize').value.trim() || 'Standard';
+            const description = document.getElementById('customDesc').value.trim();
+            const uom = document.getElementById('customUom').value.trim() || 'Each';
+            const cost = parseFloat(document.getElementById('customCost').value) || 0;
+            const qty = parseFloat(document.getElementById('customQty').value) || 1;
+            const misc = document.getElementById('customMisc').value.trim();
+            const addToCatalog = document.getElementById('saveCustomToCatalog').checked;
+
+            if (!description) return;
+
+            buildList.push({
+                lineId: `line_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                type,
+                description,
+                size,
+                uom,
+                cost,
+                misc,
+                qty,
+                note: 'Custom item'
+            });
+
+            if (addToCatalog) {
+                catalogItems.unshift({
+                    id: `custom_${Date.now()}`,
+                    type,
+                    description,
+                    size,
+                    uom,
+                    cost,
+                    misc
+                });
+                populateMaterialTypeFilter();
+                filterCatalogDropdown();
+            }
+
+            event.target.reset();
+            document.getElementById('customUom').value = 'Each';
+            document.getElementById('customQty').value = '1';
+            toggleCustomItemModal(false);
+            recalculateAndRender();
+            showToast(`Added custom item: ${description}`, 'success');
+        }
+
+        /**
+         * Updates quantity inline inside the Material Build List table
+         */
+        function updateLineQuantity(lineId, newQtyRaw) {
+            const parsed = parseFloat(newQtyRaw);
+            const idx = buildList.findIndex(item => item.lineId === lineId);
+            if (idx === -1) return;
+
+            if (!Number.isFinite(parsed) || parsed <= 0) {
+                showToast('Quantity must be greater than 0 (use trash icon to remove).', 'info');
+                renderBuildList();
+                return;
+            }
+
+            buildList[idx].qty = parsed;
+            recalculateAndRender();
+        }
+
+        /**
+         * Removes a single line item from the Material Build List
+         */
+        function removeBuildLine(lineId) {
+            buildList = buildList.filter(item => item.lineId !== lineId);
+            recalculateAndRender();
+        }
+
+        /**
+         * Inline Clear List confirmation handlers
+         */
+        function promptClearList() {
+            document.getElementById('clearConfirmBanner')?.classList.remove('hidden');
+        }
+
+        function cancelClearList() {
+            document.getElementById('clearConfirmBanner')?.classList.add('hidden');
+        }
+
+        function confirmClearList() {
+            buildList = [];
+            cancelClearList();
+            recalculateAndRender();
+            showToast('Material build list cleared.', 'info');
+        }
+
+        /**
+         * Recalculates totals, saves state, and re-renders the build list table
+         */
+        function recalculateAndRender() {
+            saveState();
+            renderBuildList();
+        }
+
+        /**
+         * Renders the Material Build List table and updates Subtotal, Markup, Tax, and Grand Total
+         */
+        function renderBuildList() {
+            const emptyState = document.getElementById('emptyListState');
+            const table = document.getElementById('buildListTable');
+            const tbody = document.getElementById('buildListTbody');
+            const clearBtn = document.getElementById('clearListBtn');
+            const lineCountPill = document.getElementById('lineCountPill');
+
+            if (!tbody) return;
+
+            if (buildList.length === 0) {
+                emptyState?.classList.remove('hidden');
+                table?.classList.add('hidden');
+                clearBtn?.classList.add('hidden');
+                cancelClearList();
+            } else {
+                emptyState?.classList.add('hidden');
+                table?.classList.remove('hidden');
+                clearBtn?.classList.remove('hidden');
+            }
+
+            if (lineCountPill) {
+                lineCountPill.textContent = `${buildList.length} ${buildList.length === 1 ? 'Item' : 'Items'}`;
+            }
+
+            tbody.innerHTML = '';
+
+            let subtotal = 0;
+            let totalUnits = 0;
+
+            buildList.forEach(line => {
+                const lineTotal = line.cost * line.qty;
+                subtotal += lineTotal;
+                totalUnits += line.qty;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-amber-50/40 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 align-top">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(line.type)}</span>
+                            <span class="text-xs font-semibold text-slate-500">${escapeHtml(line.size)}</span>
+                        </div>
+                        <div class="font-bold text-slate-900 leading-snug">${escapeHtml(line.description)}</div>
+                        ${line.misc ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(line.misc)}</div>` : ''}
+                        ${line.note ? `<div class="inline-block mt-1 text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Note: ${escapeHtml(line.note)}</div>` : ''}
+                    </td>
+                    <td class="py-3.5 px-3 text-right align-top font-mono text-xs sm:text-sm text-slate-700 whitespace-nowrap">
+                        <div>${formatCurrency(line.cost)}</div>
+                        <div class="text-[10px] text-slate-400">per ${escapeHtml(line.uom)}</div>
+                    </td>
+                    <td class="py-3.5 px-3 text-center align-top">
+                        <input
+                            type="number"
+                            min="0.01"
+                            step="any"
+                            value="${line.qty}"
+                            onchange="updateLineQuantity('${line.lineId}', this.value)"
+                            aria-label="Quantity for ${escapeHtml(line.description)}"
+                            class="w-16 sm:w-20 text-center font-mono font-bold text-sm rounded-lg border border-slate-300 bg-slate-50 focus:bg-white py-1.5 px-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        >
+                    </td>
+                    <td class="py-3.5 px-4 text-right align-top font-mono font-bold text-sm text-slate-900 whitespace-nowrap">
+                        ${formatCurrency(lineTotal)}
+                    </td>
+                    <td class="py-3.5 px-3 text-center align-top">
+                        <button type="button" onclick="removeBuildLine('${line.lineId}')" class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer" title="Remove item">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Calculate Markup & Tax
+            const markupRate = Math.max(0, parseFloat(document.getElementById('markupPercent')?.value) || 0);
+            const taxRate = Math.max(0, parseFloat(document.getElementById('taxPercent')?.value) || 0);
+
+            const markupAmount = subtotal * (markupRate / 100);
+            const taxableBase = subtotal + markupAmount;
+            const taxAmount = taxableBase * (taxRate / 100);
+            const grandTotal = taxableBase + taxAmount;
+
+            document.getElementById('summaryLineCount').textContent = buildList.length;
+            document.getElementById('summaryUnitCount').textContent = Math.round(totalUnits * 100) / 100;
+            document.getElementById('subtotalDisplay').textContent = formatCurrency(subtotal);
+
+            const markupRow = document.getElementById('markupRow');
+            if (markupRate > 0) {
+                markupRow.classList.remove('hidden');
+                document.getElementById('markupRateLabel').textContent = markupRate;
+                document.getElementById('markupDisplay').textContent = formatCurrency(markupAmount);
+            } else {
+                markupRow.classList.add('hidden');
+            }
+
+            const taxRow = document.getElementById('taxRow');
+            if (taxRate > 0) {
+                taxRow.classList.remove('hidden');
+                document.getElementById('taxRateLabel').textContent = taxRate;
+                document.getElementById('taxDisplay').textContent = formatCurrency(taxAmount);
+            } else {
+                taxRow.classList.add('hidden');
+            }
+
+            document.getElementById('grandTotalDisplay').textContent = formatCurrency(grandTotal);
+        }
+
+        /**
+         * Computes current estimate financial totals object for exports
+         */
+        function getEstimateTotals() {
+            const subtotal = buildList.reduce((acc, item) => acc + item.cost * item.qty, 0);
+            const markupRate = Math.max(0, parseFloat(document.getElementById('markupPercent')?.value) || 0);
+            const taxRate = Math.max(0, parseFloat(document.getElementById('taxPercent')?.value) || 0);
+            const markupAmount = subtotal * (markupRate / 100);
+            const taxAmount = (subtotal + markupAmount) * (taxRate / 100);
+            const grandTotal = subtotal + markupAmount + taxAmount;
+
+            return { subtotal, markupRate, markupAmount, taxRate, taxAmount, grandTotal };
+        }
+
+        /**
+         * Formats the build list into either detailed plain text (Email / .TXT) or compact SMS text
+         */
+        function generateFormattedEstimate(format = 'full') {
+            const projectName = (document.getElementById('projectName')?.value || '').trim() || 'Untitled Jobsite';
+            const clientName = (document.getElementById('clientName')?.value || '').trim();
+            const contractorName = (document.getElementById('contractorName')?.value || '').trim();
+            const estimateDate = (document.getElementById('estimateDate')?.value || '').trim() || new Date().toISOString().slice(0, 10);
+            const totals = getEstimateTotals();
+
+            if (format === 'sms') {
+                const lines = [
+                    `MATERIAL ESTIMATE: ${projectName}`,
+                    clientName ? `Client: ${clientName}` : null,
+                    `Date: ${estimateDate}`,
+                    `---`
+                ].filter(Boolean);
+
+                if (buildList.length === 0) {
+                    lines.push('(No materials added yet)');
+                } else {
+                    buildList.forEach((item, idx) => {
+                        const lineTotal = item.cost * item.qty;
+                        lines.push(
+                            `${idx + 1}. ${item.qty} ${item.uom} - ${item.description} (${item.size}) @ ${formatCurrency(item.cost)} = ${formatCurrency(lineTotal)}${item.note ? ` [${item.note}]` : ''}`
+                        );
+                    });
+                }
+
+                lines.push(`---`);
+                lines.push(`Subtotal: ${formatCurrency(totals.subtotal)}`);
+                if (totals.markupRate > 0) lines.push(`Markup (${totals.markupRate}%): ${formatCurrency(totals.markupAmount)}`);
+                if (totals.taxRate > 0) lines.push(`Tax (${totals.taxRate}%): ${formatCurrency(totals.taxAmount)}`);
+                lines.push(`ESTIMATED TOTAL: ${formatCurrency(totals.grandTotal)}`);
+                return lines.join('\n');
+            }
+
+            // Full detailed format for Email and .TXT file
+            const out = [];
+            out.push('============================================================');
+            out.push('BUILDQUOTE — JOBSITE MATERIAL TAKE-OFF & ESTIMATE');
+            out.push('============================================================');
+            out.push(`Project / Jobsite : ${projectName}`);
+            if (clientName) out.push(`Customer / Client : ${clientName}`);
+            if (contractorName) out.push(`Prepared By       : ${contractorName}`);
+            out.push(`Estimate Date     : ${estimateDate}`);
+            out.push(`Catalog Source    : ${activeCsvName}`);
+            out.push('------------------------------------------------------------');
+            out.push('MATERIAL LINE ITEMS:');
+            out.push('------------------------------------------------------------');
+
+            if (buildList.length === 0) {
+                out.push('  (No materials added to list yet)');
+            } else {
+                buildList.forEach((item, idx) => {
+                    const lineTotal = item.cost * item.qty;
+                    out.push(`${idx + 1}. [${item.type}] ${item.description}`);
+                    out.push(`   Size: ${item.size}  |  Qty: ${item.qty} ${item.uom}  |  Unit: ${formatCurrency(item.cost)}  |  Total: ${formatCurrency(lineTotal)}`);
+                    if (item.misc) out.push(`   Spec: ${item.misc}`);
+                    if (item.note) out.push(`   Note: ${item.note}`);
+                    out.push('');
+                });
+            }
+
+            out.push('------------------------------------------------------------');
+            out.push(`Materials Subtotal : ${formatCurrency(totals.subtotal)}`);
+            if (totals.markupRate > 0) {
+                out.push(`Markup (${totals.markupRate}%)     : ${formatCurrency(totals.markupAmount)}`);
+            }
+            if (totals.taxRate > 0) {
+                out.push(`Sales Tax (${totals.taxRate}%)  : ${formatCurrency(totals.taxAmount)}`);
+            }
+            out.push(`ESTIMATED TOTAL    : ${formatCurrency(totals.grandTotal)}`);
+            out.push('============================================================');
+
+            return out.join('\n');
+        }
+
+        /**
+         * Opens the Preview Modal in either 'full' or 'sms' mode and wires up mailto:/sms: links
+         */
+        function openPreviewModal(format = 'full') {
+            const modal = document.getElementById('exportPreviewModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            switchPreviewFormat(format);
+        }
+
+        function closePreviewModal() {
+            document.getElementById('exportPreviewModal')?.classList.add('hidden');
+        }
+
+        function switchPreviewFormat(format) {
+            currentPreviewFormat = format;
+            const textarea = document.getElementById('exportPreviewTextarea');
+            const charBadge = document.getElementById('charCountBadge');
+            const tabFull = document.getElementById('tabFullBtn');
+            const tabSms = document.getElementById('tabSmsBtn');
+
+            const text = generateFormattedEstimate(format);
+            if (textarea) textarea.value = text;
+            if (charBadge) charBadge.textContent = `${text.length} chars`;
+
+            if (tabFull && tabSms) {
+                if (format === 'full') {
+                    tabFull.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-slate-900 text-white';
+                    tabSms.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:bg-slate-200';
+                } else {
+                    tabSms.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white';
+                    tabFull.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 hover:bg-slate-200';
+                }
+            }
+
+            // Update direct Mailto and SMS anchor links
+            const projectName = (document.getElementById('projectName')?.value || '').trim() || 'Jobsite Material Estimate';
+            const fullText = generateFormattedEstimate('full');
+            const smsText = generateFormattedEstimate('sms');
+
+            const mailLink = document.getElementById('modalMailtoLink');
+            const smsLink = document.getElementById('modalSmsLink');
+
+            if (mailLink) {
+                mailLink.href = `mailto:?subject=${encodeURIComponent(`Material Estimate - ${projectName}`)}&body=${encodeURIComponent(fullText)}`;
+            }
+            if (smsLink) {
+                smsLink.href = `sms:?&body=${encodeURIComponent(smsText)}`;
+            }
+        }
+
+        function exportToEmail() {
+            if (buildList.length === 0) {
+                showToast('Add at least one material item before exporting.', 'info');
+                return;
+            }
+            openPreviewModal('full');
+            const projectName = (document.getElementById('projectName')?.value || '').trim() || 'Jobsite Material Estimate';
+            const body = generateFormattedEstimate('full');
+            window.location.href = `mailto:?subject=${encodeURIComponent(`Material Estimate - ${projectName}`)}&body=${encodeURIComponent(body)}`;
+        }
+
+        function exportToSMS() {
+            if (buildList.length === 0) {
+                showToast('Add at least one material item before exporting.', 'info');
+                return;
+            }
+            openPreviewModal('sms');
+            const smsBody = generateFormattedEstimate('sms');
+            window.location.href = `sms:?&body=${encodeURIComponent(smsBody)}`;
+        }
+
+        function exportToTxtFile() {
+            if (buildList.length === 0) {
+                showToast('Add at least one material item before exporting.', 'info');
+                return;
+            }
+            const text = generateFormattedEstimate('full');
+            const projectRaw = (document.getElementById('projectName')?.value || '').trim() || 'BuildQuote_Estimate';
+            const safeFilename = projectRaw.replace(/[^a-z0-9_-]/gi, '_').replace(/_+/g, '_') + '.txt';
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = safeFilename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${safeFilename}`, 'success');
+        }
+
+        function copyEstimateToClipboard(format = 'full') {
+            const text = generateFormattedEstimate(format);
+            copyTextFallback(text);
+        }
+
+        function copyModalTextarea() {
+            const textarea = document.getElementById('exportPreviewTextarea');
+            if (!textarea) return;
+            copyTextFallback(textarea.value);
+        }
+
+        function copyTextFallback(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Estimate copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Unable to copy automatically — select text in Preview.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        /**
+         * Persists project details & active build list to localStorage
+         */
+        function saveState() {
+            try {
+                const payload = {
+                    projectName: document.getElementById('projectName')?.value || '',
+                    clientName: document.getElementById('clientName')?.value || '',
+                    contractorName: document.getElementById('contractorName')?.value || '',
+                    estimateDate: document.getElementById('estimateDate')?.value || '',
+                    markupPercent: document.getElementById('markupPercent')?.value || '0',
+                    taxPercent: document.getElementById('taxPercent')?.value || '0',
+                    buildList: buildList
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.warn('Could not save state to localStorage:', err);
+            }
+        }
+
+        /**
+         * Restores project details & active build list from localStorage on startup
+         */
+        function restoreBuildListAndMetadata() {
+            const dateInput = document.getElementById('estimateDate');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toISOString().slice(0, 10);
+            }
+
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+
+                if (saved.projectName !== undefined) document.getElementById('projectName').value = saved.projectName;
+                if (saved.clientName !== undefined) document.getElementById('clientName').value = saved.clientName;
+                if (saved.contractorName !== undefined) document.getElementById('contractorName').value = saved.contractorName;
+                if (saved.estimateDate) document.getElementById('estimateDate').value = saved.estimateDate;
+                if (saved.markupPercent !== undefined) document.getElementById('markupPercent').value = saved.markupPercent;
+                if (saved.taxPercent !== undefined) document.getElementById('taxPercent').value = saved.taxPercent;
+                if (Array.isArray(saved.buildList)) {
+                    buildList = saved.buildList;
+                }
+            } catch (err) {
+                console.warn('Could not restore saved state:', err);
+            }
+        }
+
+        /**
+         * Resets project fields, markup/tax, and build list to clean defaults
+         */
+        function resetAllData() {
+            localStorage.removeItem(STORAGE_KEY);
+            document.getElementById('projectName').value = '';
+            document.getElementById('clientName').value = '';
+            document.getElementById('contractorName').value = '';
+            document.getElementById('estimateDate').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('markupPercent').value = '0';
+            document.getElementById('taxPercent').value = '0';
+            buildList = [];
+            recalculateAndRender();
+            showToast('Project details and estimate reset to defaults.', 'info');
+        }
+
+        /**
+         * Formats numeric values as USD currency
+         */
+        function formatCurrency(amount) {
+            const num = Number.isFinite(amount) ? amount : 0;
+            return num.toLocaleString('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        /**
+         * Escapes HTML special characters to prevent injection in rendered table cells
+         */
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * Displays a brief non-intrusive toast notification
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const bgClass =
+                type === 'success'
+                    ? 'bg-emerald-700 border-emerald-500 text-white'
+                    : type === 'error'
+                    ? 'bg-red-700 border-red-500 text-white'
+                    : 'bg-slate-900 border-slate-700 text-white';
+
+            toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
