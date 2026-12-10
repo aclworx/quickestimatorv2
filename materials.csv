@@ -1,0 +1,30 @@
+material type,description,size,unit of measure,cost,miscellaneous
+Sewer Pipe,Sdr35 pvc pipe 14',4,FT,2.50,"Sewer"
+Sewer Pipe,Sdr35 pvc pipe 14',6,FT,6.50,"Sewer"
+Sewer Pipe,Sdr35 pvc pipe 14',8,FT,10.50,"Sewer"
+
+Sewer Fittings,Sdr35 pvc 45 bend gxg,4,EA,16.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 45 bend gxs,4,EA,18.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 90 bend gxg,4,EA,28.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 90 bend gxs,4,EA,30.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 45 bend gxg,6,EA,22.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 45 bend gxs,6,EA,24.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 90 bend gxg,6,EA,38.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 90 bend gxs,6,EA,40.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 45 bend gxg,8,EA,28.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 45 bend gxs,8,EA,30.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 90 bend gxg,8,EA,48.50,"Sewer"
+Sewer Fittings,Sdr35 pvc 90 bend gxs,8,EA,50.50,"Sewer"
+
+Storm Pipe,HDPE smooth wall pipe 20',12,FT,10.50,"Storm"
+Storm Pipe,HDPE smooth wall pipe 20',15,FT,13.50,"Storm"
+Storm Pipe,HDPE smooth wall pipe 20',18,FT,18.50,"Storm"
+Storm Pipe,HDPE smooth wall pipe 20',24,FT,30.50,"Storm"
+
+Storm Fittings,HDPE 45 bend bell end,12,EA,300.00,"Storm"
+Storm Fittings,HDPE 90 bend bell end,12,EA,300.00,"Storm"
+Storm Fittings,cmp galv end section for 12"pipe,15,EA,350.00,"Storm"
+Storm Fittings,cmp galv end section for 15"pipe,18,EA,400.00,"Storm"
+
+Plumbing,PEX-A Potable Water Tubing - Blue,1/2" x 100',Coil,36.50,"Cold water supply line, freeze resistant"
+Plumbing,Schedule 40 PVC DWV Drain Pipe,2" x 10',Stick,14.20,"Solid core sanitary drain/vent pipe"
